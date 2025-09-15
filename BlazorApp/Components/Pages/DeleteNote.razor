@@ -1,0 +1,42 @@
+﻿@page "/note/delete/{Id:int}"
+@using BlazorApp.CustomModels
+@inject HttpClient Http
+@inject NavigationManager NavigationManager
+<h2>Delete Note</h2>
+<br />
+
+<div class="form-group">
+    <h4>Do you want to delete this Note? - { @note.NotesId}</h4>
+</div>
+<div class="form-group">
+    <input type="button" value="Delete" @onclick="(async () => await RemoveNote(note.NotesId))" class="btn btn-danger" />
+    <a href='/notes' class="btn btn-warning">
+        <input type="button" value="Cancel"  class="btn btn-warning" />
+    </a>
+</div>
+
+@code {
+    [Parameter]
+    public int Id { get; set; }
+    NotesList note = new NotesList();
+    protected override async Task OnInitializedAsync()
+    {
+        await GetNote();
+    }
+
+    protected async Task GetNote()
+    {
+        note = await Http.GetFromJsonAsync<NotesList>("api/Notes/GetNotesById?notesId=" + Convert.ToInt32(Id));
+    }
+
+   
+    protected async Task RemoveNote(int notesId)
+    {
+        await Http.DeleteAsync("api/Notes/DeleteNote/" + Convert.ToInt32(notesId));
+        NavigationManager.NavigateTo("/notes");
+    }
+    void Cancel()
+    {
+        NavigationManager.NavigateTo("/notes");
+    }
+}

@@ -1,0 +1,113 @@
+﻿@page "/notes"
+
+@using BlazorApp.CustomModels
+@inject HttpClient Http
+
+<h1>Notes Data</h1>
+<p>Blazor CRUD operation</p>
+
+<div class="row">
+    <div class="col-md-6">
+        <a href='/note/add' class="btn btn-primary" role="button">
+            <i class="fas fa-user-plus"></i>
+            Add Note
+        </a>
+    </div>
+    <div class="input-group col">
+        <input type="text" class="form-control" placeholder="Search note by description"
+               @bind="SearchString" @bind:event="oninput" @onkeyup="FilterNote" />
+        @if (SearchString.Length > 0)
+        {
+            <div class="input-group-append">
+                <button class="btn btn-danger" @onclick="ResetSearch">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+        }
+    </div>
+</div>
+<br />
+
+@if (noteList == null)
+{
+    <p><em>Loading...</em></p>
+}
+else
+{
+    <table class="table table-striped align-middle table-bordered">
+        <thead class="table-success">
+            <tr>
+                <th>ID</th>
+                <th>Type</th>
+                <th>Description</th>
+                <th>Entered By</th>
+                <th>Created On</th>
+                <th>Action</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var note in noteList)
+            {
+                <tr>
+                    <td>@note.NotesId</td>
+                    <td>@note.Type</td>
+                    <td>@note.Description</td>
+                    <td>@note.enteredBy</td>
+                    <td>@note.Created</td>
+                    <td>
+                        <a href='/note/edit/@note.NotesId' class="btn btn-outline-dark" role="button">
+                            Edit
+                        </a>
+                        <a href='/note/delete/@note.NotesId' class="btn btn-outline-danger" role="button">
+                            Delete
+                        </a>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@code {
+    protected List<NotesList> noteList = new();
+    protected List<NotesList> searchNoteData = new();
+    protected NotesList note = new();
+    protected string SearchString { get; set; } = string.Empty;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await GetNote();
+    }
+
+    protected async Task GetNote()
+    {
+        noteList = await Http.GetFromJsonAsync<List<NotesList>>("api/Notes/GetAllNotes");
+        searchNoteData = noteList;
+    }
+
+    protected void FilterNote()
+    {
+        if (!string.IsNullOrEmpty(SearchString))
+        {
+            noteList = searchNoteData
+                .Where(x => x.Description.IndexOf(SearchString, StringComparison.OrdinalIgnoreCase) != -1)
+                .ToList();
+        }
+        else
+        {
+            noteList = searchNoteData;
+        }
+    }
+
+    protected void DeleteConfirm(int noteID)
+    {
+        note = noteList.FirstOrDefault(x => x.NotesId == noteID);
+    }
+
+    public void ResetSearch()
+    {
+        SearchString = string.Empty;
+        noteList = searchNoteData;
+    }
+
+}
